@@ -348,10 +348,10 @@ for config_file in "${ZDOTDIR}"/autoload/*; do
 done
 
 # Replace zsh's tab-completion menu to one powered by fzf
-_try_load "${ZDOTDIR}/autoload/fzf-tab/fzf-tab.plugin.zsh"
+_try_load "${XDG_DATA_HOME}/zsh/plugins/fzf-tab/fzf-tab.plugin.zsh"
 
 # Syntax highlighting for CLI: command names, string literals, etc.
-_try_load "${ZDOTDIR}/autoload/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh"
+_try_load "${XDG_DATA_HOME}/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh"
 
 # Host-specific functions and env vars
 _try_load "${HOME}/.zshrc.user"

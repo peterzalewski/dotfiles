@@ -38,5 +38,12 @@
       config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/dotfiles/zsh";
   };
 
+  xdg.dataFile = {
+    "zsh/plugins/zsh-syntax-highlighting".source =
+      "${pkgs.zsh-syntax-highlighting}/share/zsh-syntax-highlighting";
+    "zsh/plugins/fzf-tab".source =
+      "${pkgs.zsh-fzf-tab}/share/fzf-tab";
+  };
+
   home.file.".zshenv".source = ../zshenv;
 }
