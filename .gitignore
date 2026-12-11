@@ -3,3 +3,7 @@ bash_profile
 gitconfig-local
 vimrc-local
 nvim/spell/
+
+# Generated files
+/result
+zsh/.zcompdump
