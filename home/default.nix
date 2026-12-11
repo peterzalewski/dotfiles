@@ -18,8 +18,10 @@
     httpie
     mise
     neovim
+    nodejs
     ripgrep
     stylua
+    typescript-language-server
     uv
     zoxide
     zsh
