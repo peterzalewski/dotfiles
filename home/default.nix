@@ -8,6 +8,8 @@
     atuin
     bat
     difftastic
+    docker
+    docker-credential-helpers
     eza
     fd
     fzf
@@ -22,6 +24,9 @@
     zoxide
     zsh
   ];
+
+  # Colima VM as a launchd agent (starts at login, restarts on crash).
+  services.colima.enable = true;
 
   xdg.configFile = {
     "atuin".source = ../atuin;
