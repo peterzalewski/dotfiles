@@ -14,7 +14,7 @@
   };
 
   outputs = { nixpkgs, home-manager, nix-darwin, ... }: {
-    darwinConfigurations."MacBook-Pro" = nix-darwin.lib.darwinSystem {
+    darwinConfigurations."sancerre" = nix-darwin.lib.darwinSystem {
       system = "aarch64-darwin";
       modules = [
         ./hosts/mac.nix
