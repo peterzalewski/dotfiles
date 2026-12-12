@@ -29,7 +29,10 @@
     "atuin".source = ../atuin;
     "bat".source = ../bat;
     "ghostty".source = ../ghostty;
-    "git".source = ../git;
+    # Files, not the whole dir: ~/.config/git stays writable for an untracked
+    # per-machine .gitconfig.local (user.email etc.), included by git/config.
+    "git/config".source = ../git/config;
+    "git/ignore".source = ../git/ignore;
     "npm".source = ../npm;
     "nvim".source =
       config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/dotfiles/nvim";
