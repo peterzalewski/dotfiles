@@ -27,6 +27,11 @@ path=(
   $path
 )
 
+# Rex sets REX_BIN_DIR in the environment of the shells it spawns
+if [[ -n "${REX_BIN_DIR:-}" ]]; then
+  path=( "${REX_BIN_DIR}" $path )
+fi
+
 if command -v nvim &>/dev/null; then
   export EDITOR='nvim'
 else
