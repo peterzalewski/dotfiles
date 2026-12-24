@@ -2,6 +2,9 @@ return {
    {
       "nvim-treesitter/nvim-treesitter",
       name = "treesitter",
+      -- The config uses the master-branch API (nvim-treesitter.configs); the
+      -- default branch is now main, a rewrite without it.
+      branch = "master",
       build = ":TSUpdate",
       version = false,
       lazy = false,

@@ -234,7 +234,8 @@ return {
       event = { "BufReadPost", "BufWritePost", "BufNewFile" },
       version = false,
       dependencies = {
-         "nvim-treesitter/nvim-treesitter-textobjects",
+         -- master matches the master-branch nvim-treesitter (see treesitter.lua).
+         { "nvim-treesitter/nvim-treesitter-textobjects", branch = "master" },
       },
       opts = function()
          local ai = require("mini.ai")
