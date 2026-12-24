@@ -21,13 +21,23 @@ directory come from the environment, so every switch needs `--impure`.
 
 Machines set up before the flake (the old `install` script) have dotbot's
 links: `~/.zshenv` and whole directories under `~/.config` pointing into
-`~/dotfiles`. home-manager refuses to replace them, so remove them first, and
+`~/dotfiles`, possibly through its resolved path if `~/dotfiles` is itself a
+symlink. home-manager refuses to replace them, so remove them first, and
 move git's local file to its new name and place. Run this in a plain shell
 (`/bin/zsh -f`), right before the first switch, because it takes away the zsh
-configuration until the switch puts it back:
+configuration until the switch puts it back. The snippet is zsh; it removes
+only links into the checkout and reports any others it leaves:
 
+    dots=${${:-$HOME/dotfiles}:A}
     for link in ~/.zshenv ~/.config/{atuin,bat,ghostty,git,npm,nvim,psql,ripgrep,tmux,zsh}; do
-      [[ -L $link && $(readlink "$link") == "$HOME/dotfiles/"* ]] && rm "$link"
+      [[ -L $link ]] || continue
+      target=$(readlink "$link")
+      # Resolved path for live links; the literal target for dangling ones (tmux/).
+      if [[ ${link:A} == $dots/* || $target == ($HOME/dotfiles|$dots)/* ]]; then
+        rm "$link"
+      else
+        print "kept, not a dotfiles link: $link -> $target"
+      fi
     done
     mkdir -p ~/.config/git
     [[ -f ~/dotfiles/git/.gitconfig.local ]] &&
