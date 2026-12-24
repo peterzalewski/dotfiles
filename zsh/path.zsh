@@ -2,6 +2,18 @@
 # .zprofile, because macOS's /etc/zprofile runs path_helper in login shells and
 # would otherwise put the system directories ahead of Nix's.
 
+# nix-darwin's environment outlives it in long-running parents (the Rex server,
+# a login session started before it was uninstalled). Once it is gone, drop
+# its markers and paths so the installer's script below sets them afresh.
+if [[ -n "${__NIX_DARWIN_SET_ENVIRONMENT_DONE:-}" && ! -e /run/current-system ]]; then
+  unset __NIX_DARWIN_SET_ENVIRONMENT_DONE __ETC_PROFILE_NIX_SOURCED NIX_PROFILES \
+    NIX_USER_PROFILE_DIR TERMINFO_DIRS XDG_DATA_DIRS
+fi
+# A certificate bundle that no longer exists breaks every download Nix makes.
+if [[ -n "${NIX_SSL_CERT_FILE:-}" && ! -r "${NIX_SSL_CERT_FILE}" ]]; then
+  unset NIX_SSL_CERT_FILE
+fi
+
 # Without nix-darwin, the Nix installer's profile script sets NIX_PROFILES,
 # NIX_SSL_CERT_FILE, XDG_DATA_DIRS and friends. nix-darwin's /etc/zshenv does
 # that itself and marks it with __NIX_DARWIN_SET_ENVIRONMENT_DONE.
