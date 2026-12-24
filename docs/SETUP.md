@@ -37,7 +37,7 @@ there, because nix-darwin already manages home-manager.
 | `zsh/.zshenv` | `zsh/.zshenv.local` | env vars, credentials |
 | `zsh/.zshrc` | `zsh/.zshrc.local` | aliases, functions, `PROMPT_HOST_COLOR` |
 | `git/config` | `~/.config/git/config.local` | `user.email`, signing, work settings |
-| `ghostty/config` | `~/.config/ghostty/config.local` | fonts, window settings |
+| `ghostty/config` | `ghostty/config.local` | fonts, window settings |
 | `nvim/` | `nvim/lua/pizza/local.lua` | a lazy.nvim spec; return `{}` if only setting options |
 | `ssh/config` | `~/.ssh/config` | hosts; must start with `Include ~/.config/ssh/config` |
 

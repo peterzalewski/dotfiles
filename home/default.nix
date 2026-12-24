@@ -42,10 +42,10 @@ in
   xdg.configFile = {
     "atuin".source = ../atuin;
     "bat".source = ../bat;
-    "ghostty" = {
-      source = ../ghostty;
-      recursive = true; # leaves room for ~/.config/ghostty/config.local
-    };
+    # Linked to the checkout, like nvim and zsh, so the untracked
+    # ghostty/config.local can sit beside the tracked config.
+    "ghostty".source =
+      config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/dotfiles/ghostty";
     "git/config".source = ../git/config;
     "git/ignore".source = ../git/ignore;
     "npm".source = ../npm;
