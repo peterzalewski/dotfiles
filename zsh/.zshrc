@@ -138,9 +138,21 @@ export HISTORY_IGNORE='(ls|ll|bg|fg|history|clear|jobs|exit|gd|gs|reset)'
 
 # Colorize ls/eza
 if command -v eza &>/dev/null; then
-  alias ls='eza --group-directories-first --icons'
-  alias ll='eza --long --all --group --git --group-directories-first --icons --color-scale=size'
-  alias tree='eza --tree --icons'
+  # eza reads file names from stdin when it isn't a tty and no path is given,
+  # so `ls` printed nothing (or hung) in pipes, loops, scripts and tool shells.
+  # Default to `.` in that case.
+  _eza() {
+    if [[ ! -t 0 ]]; then
+      local a
+      for a in "$@"; do [[ -e $a ]] && { command eza "$@"; return; }; done
+      command eza "$@" .
+    else
+      command eza "$@"
+    fi
+  }
+  alias ls='_eza --group-directories-first --icons=auto'
+  alias ll='_eza --long --all --group --git --group-directories-first --icons=auto --color-scale=size'
+  alias tree='_eza --tree --icons=auto'
 else
   case "$(uname)" in
     Darwin) alias ls="ls -hG" ;;
