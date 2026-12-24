@@ -14,16 +14,7 @@ if [[ -x /usr/libexec/path_helper ]]; then
   eval "$(/usr/libexec/path_helper -s)"
 fi
 
-typeset -U path
-path=(
-  "${HOME}/.local/bin"
-  "${GOROOT}/bin"
-  "${HOME}/go/bin"
-  "${CARGO_HOME}/bin"
-  "/opt/local/bin"
-  "${HOME}/.local/share/npm/bin"
-  $path
-)
+. "${XDG_CONFIG_HOME}/zsh/path.zsh"
 
 if command -v nvim &>/dev/null; then
   export EDITOR='nvim'
@@ -83,15 +74,21 @@ export NODE_REPL_HISTORY="${XDG_CACHE_HOME}/node_repl_history"
 export NPM_CONFIG_USERCONFIG="${XDG_CONFIG_HOME}/npm/npmrc"
 
 if command -v vivid &>/dev/null; then
+  # The cache's first line records vivid's resolved path and the theme, so an
+  # upgrade or a theme change regenerates it (Nix store mtimes can't tell).
   _vivid_cache="${XDG_CACHE_HOME}/vivid_ls_colors"
-  _vivid_bin="$(command -v vivid)"
-  if [[ ! -s "$_vivid_cache" || "$_vivid_bin" -nt "$_vivid_cache" ]]; then
-    vivid generate catppuccin-frappe > "$_vivid_cache"
+  _vivid_stamp="# ${$(command -v vivid):A} catppuccin-frappe"
+  _vivid_first="" _vivid_colors=""
+  [[ -s "$_vivid_cache" ]] && { read -r _vivid_first; read -r _vivid_colors; } < "$_vivid_cache"
+  if [[ "$_vivid_first" != "$_vivid_stamp" || -z "$_vivid_colors" ]]; then
+    _vivid_colors="$(vivid generate catppuccin-frappe)"
+    print -r -- "$_vivid_stamp"$'\n'"$_vivid_colors" > "$_vivid_cache"
   fi
-  export LS_COLORS="$(<"$_vivid_cache")"
-  unset _vivid_cache _vivid_bin
+  export LS_COLORS="$_vivid_colors"
+  unset _vivid_cache _vivid_stamp _vivid_first _vivid_colors
 else
-  export LS_COLORS='ExFxcxdxBxegedabagacad'
+  # BSD ls reads LSCOLORS; GNU ls reads LS_COLORS and rejects this format.
+  export LSCOLORS='ExFxcxdxBxegedabagacad'
 fi
 
 if [[ -e "${XDG_CONFIG_HOME}/zsh/.zshenv.local" ]]; then

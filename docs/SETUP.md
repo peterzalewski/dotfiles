@@ -1,0 +1,128 @@
+# Setup
+
+The same configuration serves every machine. Nothing in the repo names a
+machine or a user. What differs between machines lives in untracked `.local`
+files beside the files they extend.
+
+## Requirements
+
+- Nix, installed with Determinate's installer (macOS or Linux).
+- This repo checked out at `~/dotfiles`. The `nvim` and `zsh` links in
+  `home/default.nix` point there.
+- `USER` and `HOME` set. Some containers leave `USER` unset; `hms` fills it in.
+
+## Switching
+
+`flake.nix` has one standalone home-manager configuration per platform:
+`aarch64-darwin`, `aarch64-linux` and `x86_64-linux`. Username and home
+directory come from the environment, so every switch needs `--impure`.
+
+### Coming from the dotbot layout
+
+Machines set up before the flake (the old `install` script) have dotbot's
+links: `~/.zshenv` and whole directories under `~/.config` pointing into
+`~/dotfiles`, possibly through its resolved path if `~/dotfiles` is itself a
+symlink. home-manager refuses to replace them, so remove them first, and
+move git's local file to its new name and place. Run this in a plain shell
+(`/bin/zsh -f`), right before the first switch, because it takes away the zsh
+configuration until the switch puts it back. The snippet is zsh; it removes
+only links into the checkout and reports any others it leaves:
+
+    dots=${${:-$HOME/dotfiles}:A}
+    for link in ~/.zshenv ~/.config/{atuin,bat,ghostty,git,npm,nvim,psql,ripgrep,tmux,zsh}; do
+      [[ -L $link ]] || continue
+      target=$(readlink "$link")
+      # Resolved path for live links; the literal target for dangling ones (tmux/).
+      if [[ ${link:A} == $dots/* || $target == ($HOME/dotfiles|$dots)/* ]]; then
+        rm "$link"
+      else
+        print "kept, not a dotfiles link: $link -> $target"
+      fi
+    done
+    mkdir -p ~/.config/git
+    [[ -f ~/dotfiles/git/.gitconfig.local ]] &&
+      mv ~/dotfiles/git/.gitconfig.local ~/.config/git/config.local
+
+Also move `~/.zshrc.user`, if there is one, to `~/dotfiles/zsh/.zshrc.local`.
+Extra PATH entries go in `zsh/path.zsh.local`.
+
+### First switch
+
+First time, before `home-manager` is installed. `--inputs-from` runs the
+home-manager version pinned in `flake.lock`:
+
+    nix run --inputs-from ~/dotfiles home-manager -- switch --impure -b hm-backup \
+      --flake ~/dotfiles#$(nix eval --impure --raw --expr builtins.currentSystem)
+
+After that, `hms` in zsh runs the same command.
+
+There is no nix-darwin: every machine, Mac or Linux, uses standalone
+home-manager. Touch ID for sudo is a one-time system step:
+
+    sudo sed 's/^#auth/auth/' /etc/pam.d/sudo_local.template | sudo tee /etc/pam.d/sudo_local
+
+## Per-machine files (untracked)
+
+| Extends | Local file | Holds |
+|---|---|---|
+| `flake.nix` / `home/` | `~/dotfiles/home.local.nix` | home-manager options for this machine |
+| `zsh/path.zsh` | `zsh/path.zsh.local` | extra PATH entries, e.g. `path=( /opt/local/bin $path )` |
+| `zsh/.zshenv` | `zsh/.zshenv.local` | env vars, credentials |
+| `zsh/.zshrc` | `zsh/.zshrc.local` | aliases, functions, `PROMPT_HOST_COLOR` |
+| `git/config` | `~/.config/git/config.local` | `user.email`, signing, work settings |
+| `ghostty/config` | `ghostty/config.local` | fonts, window settings |
+| `nvim/` | `nvim/lua/pizza/local.lua` | a lazy.nvim spec; return `{}` if only setting options |
+| `ssh/config` | `~/.ssh/config` | hosts; must start with `Include ~/.config/ssh/config` |
+
+Put PATH changes in `path.zsh.local`, not `.zshenv.local`. On macOS,
+`/etc/zprofile` runs `path_helper` in login shells and reorders PATH. `.zprofile`
+then re-applies `path.zsh` and its local file, but not `.zshenv.local`.
+
+`.gitignore` covers all of them. Git also still reads the old name,
+`~/.config/git/.gitconfig.local`. Rename it to `config.local` on each machine.
+`~/.zshrc.user` is no longer read: move its contents to `zsh/.zshrc.local`.
+
+### home.local.nix
+
+Docker and Colima are off unless a machine turns them on:
+
+    {
+      dotfiles.colima.enable = true;     # Colima as a launchd agent (macOS)
+      dotfiles.dockerCli.enable = true;  # docker CLI + credential helpers, not Docker Desktop
+    }
+
+- Sancerre: both on.
+- Work MacBook: neither. Colima is managed there. Turn on only `dockerCli`
+  if the managed install lacks the docker command.
+- Linux VMs and containers: neither.
+
+## Terminal type (Rex, libghostty)
+
+- home-manager installs `xterm-ghostty` into `~/.terminfo`, one file at a time.
+- Rex installs its own `xterm-rex` entry. Run `rex terminfo setup` once per
+  account on each Mac, and on any Linux machine that runs a Rex server
+  (pomerol). For machines you reach over SSH, run
+  `rex terminfo host install <host>`. That record stays in `~/.config/rex`.
+- `ssh/config` sends `COLORTERM`, `TERM_PROGRAM` and `TERM_PROGRAM_VERSION`.
+  Each server must accept them in its sshd config:
+
+      AcceptEnv COLORTERM TERM_PROGRAM TERM_PROGRAM_VERSION
+
+  For a container, pass them with `docker exec -e`, or `remoteEnv` in a dev
+  container.
+- A `SetEnv TERM=...` line in `~/.ssh/config` overrides all of this for that host.
+
+## Leaving nix-darwin
+
+Sancerre used nix-darwin until 2026-12-24. On a Mac moving off it:
+
+1. Create `home.local.nix` first, if the Mac needs Colima or the docker CLI.
+2. Uninstall: `sudo nix run nix-darwin#darwin-uninstaller`. This removes the
+   packages it kept in `/etc/profiles`, so shell tools vanish until step 4.
+3. Restart the Nix daemon, which may still point at nix-darwin's deleted
+   certificate bundle: `sudo launchctl kickstart -k system/org.nixos.nix-daemon`.
+4. Run the first-time switch above.
+5. Restore Touch ID for sudo (above).
+
+Shells started by programs that were running before the uninstall (such as the
+Rex server) inherit nix-darwin's variables; `zsh/path.zsh` clears them.

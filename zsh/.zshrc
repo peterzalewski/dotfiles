@@ -1,7 +1,12 @@
 # vim: set foldmethod=marker foldlevel=0 nomodeline:
 
+# Completions shipped by Nix packages. nix-darwin's /etc/zshenv does this too;
+# typeset -U drops the duplicates.
 typeset -U fpath
-fpath=( "/opt/local/share/zsh/site-functions" $fpath )
+for _nix_profile in ${(z)NIX_PROFILES:-}; do
+  fpath=( "${_nix_profile}/share/zsh/site-functions" $fpath )
+done
+unset _nix_profile
 
 # https://zsh.sourceforge.io/Doc/Release/Zsh-Modules.html#The-zsh_002fparameter-Module
 zmodload zsh/parameter
@@ -56,9 +61,18 @@ alias map='xargs -n 1'
 alias tpout='tput'
 alias venv='python3 -m venv'
 
-if [[ "$(uname)" == "Darwin" ]]; then
+if [[ -x /Applications/Ghostty.app/Contents/MacOS/ghostty ]]; then
   alias ghostty="/Applications/Ghostty.app/Contents/MacOS/ghostty"
 fi
+
+# Switch this machine to the standalone home-manager configuration for its
+# platform. See flake.nix; per-machine settings go in ~/dotfiles/home.local.nix.
+function hms {
+  local system
+  system="$(nix eval --impure --raw --expr builtins.currentSystem)" || return
+  USER="${USER:-$(id -un)}" home-manager switch --impure -b hm-backup \
+    --flake "${HOME}/dotfiles#${system}" "$@"
+}
 
 # Let me swear at the command prompt to sudo the previous command
 declare -a fun_words
@@ -115,9 +129,52 @@ export HISTORY_IGNORE='(ls|ll|bg|fg|history|clear|jobs|exit|gd|gs|reset)'
 
 # Colorize ls/eza
 if command -v eza &>/dev/null; then
-  alias ls='eza --group-directories-first --icons'
-  alias ll='eza --long --all --group --git --group-directories-first --icons --color-scale=size'
-  alias tree='eza --tree --icons'
+  # eza 0.23 reads file names from stdin whenever stdin isn't a terminal and no
+  # path is given (despite documenting that as opt-in with --stdin), so `ls`
+  # printed nothing in pipes and scripts, hung on an idle stdin, and swallowed
+  # the input of while-read loops. Pass `.` when no path is given.
+  # Not named _eza: that is eza's completion function.
+  __eza_ls() {
+    if [[ -t 0 ]]; then
+      command eza "$@"
+      return
+    fi
+    local arg pending=""
+    local -i options_done=0
+    for arg in "$@"; do
+      # Skip the value of the previous option. Optional values ([<WHEN>],
+      # [<FIELDS>]) are consumed only when they are one of the known words.
+      if [[ -n "${pending}" ]]; then
+        local kind="${pending}"
+        pending=""
+        [[ "${kind}" == required ]] && continue
+        [[ "${arg}" == (always|auto|never|all|age|size) ]] && continue
+      fi
+      if (( ! options_done )); then
+        case "${arg}" in
+          --) options_done=1; continue ;;
+          --level|--width|--ignore-glob|--sort|--time|--time-style|--color-scale-mode|--colour-scale-mode)
+            pending=required; continue ;;
+          --classify|--color|--colour|--color-scale|--colour-scale|--icons|--hyperlink|--absolute)
+            pending=optional; continue ;;
+          --*) continue ;;
+          -?*)
+            # Short options, possibly bundled: the last letter may take a value.
+            case "${arg}" in
+              -*[LwIst]) pending=required ;;
+              -*F) pending=optional ;;
+            esac
+            continue ;;
+        esac
+      fi
+      command eza "$@"   # a path was given
+      return
+    done
+    command eza "$@" .
+  }
+  alias ls='__eza_ls --group-directories-first --icons=auto'
+  alias ll='__eza_ls --long --all --group --git --group-directories-first --icons=auto --color-scale=size'
+  alias tree='__eza_ls --tree --icons=auto'
 else
   case "$(uname)" in
     Darwin) alias ls="ls -hG" ;;
@@ -157,19 +214,20 @@ declare PROMPT_FAILURE=$'\e[38;2;231;130;132m'      # Red      #e78284
 declare PROMPT_VIRTUALENV=$'\e[38;2;129;200;190m'   # Teal     #81c8be
 
 # Three-character gradient to identify the machine.
-# Darwin = peach, Docker = blue, SSH = user@host.
-# Set PROMPT_DOCKER_HOSTS=( hostname1 hostname2 ) in .zshrc.user/.zshrc.local
-# to match your Docker containers.
+# Container = blue, local Mac = peach, anything else (SSH, Linux VMs) = user@host.
+# A machine can pick its own gradient color in zsh/.zshrc.local, e.g.
+#   PROMPT_HOST_COLOR='166;209;137'   # Green #a6d189
 function _prompt_host_gradient {
-  local color
-  if [[ "$(uname)" == "Darwin" ]]; then
-    color='239;159;118'   # Peach #ef9f76
-  elif (( ${+PROMPT_DOCKER_HOSTS} )) && (( ${PROMPT_DOCKER_HOSTS[(Ie)${HOST}]} )); then
-    color='140;170;238'   # Blue  #8caaee
-  elif [[ -n "${SSH_TTY:-}" ]]; then
+  local color="${PROMPT_HOST_COLOR:-}"
+  if [[ -z "${color}" ]]; then
+    if [[ -e /.dockerenv || -e /run/.containerenv ]]; then
+      color='140;170;238'   # Blue  #8caaee
+    elif [[ "${OSTYPE}" == darwin* && -z "${SSH_TTY:-}" ]]; then
+      color='239;159;118'   # Peach #ef9f76
+    fi
+  fi
+  if [[ -z "${color}" ]]; then
     echo "%{${PROMPT_USER}%}%n%{${COLOR_OFF}%}@%{${PROMPT_HOST}%}%m%{${COLOR_OFF}%} "
-    return
-  else
     return
   fi
   printf '%%{\e[38;2;%sm%%}░▒▓\ue0b4%%{\e[0m%%} ' "$color"
@@ -257,13 +315,14 @@ function vimc {
     return 1
   fi
 
-  local -r target="${HOME}/bin/${1}"
+  local -r target="${HOME}/.local/bin/${1}"
   if command -v "$1" >/dev/null 2>&1 && [[ ! -e "${target}" ]]; then
     echo "Executable $1 already exists in another path. Choose another name."
     return 2
   fi
 
   if [[ ! -x "${target}" ]]; then
+    mkdir -p "${target:h}"
     cat > "${target}" <<- EOM
 			#!/usr/bin/env bash
 
@@ -280,13 +339,15 @@ function vimc {
     chmod +x "${target}"
   fi
 
-  vim "${target}"
+  "${EDITOR}" "${target}"
 }
 
 # cd to the path of the foremost Finder window
-function cdf {
-  cd "$(osascript -e 'tell app "Finder" to POSIX path of (insertion location as alias)')" || return
-}
+if [[ "${OSTYPE}" == darwin* ]]; then
+  function cdf {
+    cd "$(osascript -e 'tell app "Finder" to POSIX path of (insertion location as alias)')" || return
+  }
+fi
 
 # list path components
 function path_parts {
@@ -347,24 +408,25 @@ for config_file in "${ZDOTDIR}"/autoload/*; do
 done
 
 # Replace zsh's tab-completion menu to one powered by fzf
-_try_load "${ZDOTDIR}/autoload/fzf-tab/fzf-tab.plugin.zsh"
+_try_load "${XDG_DATA_HOME}/zsh/plugins/fzf-tab/fzf-tab.plugin.zsh"
 
 # Syntax highlighting for CLI: command names, string literals, etc.
-_try_load "${ZDOTDIR}/autoload/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh"
+_try_load "${XDG_DATA_HOME}/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh"
 
-# Host-specific functions and env vars
-_try_load "${HOME}/.zshrc.user"
-_try_load "${HOME}/.nix-profile/etc/profile.d/nix.sh"
+# Untracked per-machine functions, aliases and settings
+_try_load "${ZDOTDIR}/.zshrc.local"
 
-# Cache eval output from slow init commands. Regenerate when the binary changes.
+# Cache eval output from slow init commands. Regenerate when the binary
+# changes: the first line records its resolved path, which changes with every
+# Nix upgrade (mtimes in the Nix store are all the same, so -nt can't tell).
 function _cached_eval {
   local cmd="$1" cache="${XDG_CACHE_HOME}/zsh_${1}_init.zsh"
-  local bin="$(command -v "$cmd" 2>/dev/null)" || return
-  if [[ ! -s "$cache" || "$bin" -nt "$cache" ]]; then
-    case "$cmd" in
-      atuin) "$bin" init zsh > "$cache" ;;
-      zoxide) "$bin" init zsh > "$cache" ;;
-    esac
+  local bin stamp first=""
+  bin="$(command -v "$cmd" 2>/dev/null)" || return
+  stamp="# ${bin:A}"
+  [[ -s "$cache" ]] && read -r first < "$cache"
+  if [[ "$first" != "$stamp" ]]; then
+    { print -r -- "$stamp"; "$bin" init zsh; } > "$cache"
   fi
   . "$cache"
 }

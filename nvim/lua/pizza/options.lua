@@ -10,6 +10,31 @@ vim.opt.backspace = { "eol", "indent", "start" }
 vim.opt.backup = false
 vim.opt.breakindent = true
 vim.opt.clipboard = "unnamed"
+-- Without a usable clipboard program (Linux VMs, containers, SSH), copy
+-- through the terminal with OSC 52. Pasting reads Neovim's own register
+-- instead of asking the terminal, which many terminals refuse or prompt for.
+-- wl-copy and xclip only work inside a graphical session, so check for one.
+local function has_system_clipboard()
+   if vim.fn.has("mac") == 1 then
+      return true
+   end
+   if vim.env.WAYLAND_DISPLAY and vim.fn.executable("wl-copy") == 1 then
+      return true
+   end
+   return vim.env.DISPLAY ~= nil and (vim.fn.executable("xclip") == 1 or vim.fn.executable("xsel") == 1)
+end
+
+if not has_system_clipboard() then
+   local osc52 = require("vim.ui.clipboard.osc52")
+   local function paste()
+      return { vim.fn.split(vim.fn.getreg(""), "\n"), vim.fn.getregtype("") }
+   end
+   vim.g.clipboard = {
+      name = "OSC 52",
+      copy = { ["+"] = osc52.copy("+"), ["*"] = osc52.copy("*") },
+      paste = { ["+"] = paste, ["*"] = paste },
+   }
+end
 vim.opt.expandtab = true
 vim.opt.fileformats = { "unix", "mac", "dos" }
 vim.opt.fillchars = { eob = " ", vert = " ", horiz = " " }

@@ -14,3 +14,6 @@ window-padding-y = 8
 window-save-state = always
 mouse-hide-while-typing = true
 macos-titlebar-style = tabs
+
+# Untracked per-machine overrides, loaded last if present.
+config-file = ?config.local

@@ -40,8 +40,17 @@ return {
       keys = {
          { "<leader>nl", "<cmd>LspInfo<cr>", desc = "LSP Info" },
       },
-      config = function (_, opts)
-         vim.lsp.enable("basedpyright")
+      config = function()
+         -- Preferred servers. Their settings live in after/lsp/<name>.lua.
+         -- Nothing installs them: each one starts only on machines where its
+         -- command is on PATH (via mise, a project, or :Mason).
+         local preferred = { "basedpyright", "bashls", "lua_ls", "ts_ls" }
+         for _, name in ipairs(preferred) do
+            local cmd = vim.lsp.config[name] and vim.lsp.config[name].cmd
+            if type(cmd) == "table" and vim.fn.executable(cmd[1]) == 1 then
+               vim.lsp.enable(name)
+            end
+         end
       end
    },
    {
@@ -69,11 +78,8 @@ return {
          automatic_enable = {
             exclude = { "stylua" },
          },
-         ensure_installed = {
-            -- "basedpyright",
-            "bashls",
-            "lua_ls",
-         },
+         -- Servers are installed by hand with :Mason, never automatically.
+         ensure_installed = {},
       },
    },
 }

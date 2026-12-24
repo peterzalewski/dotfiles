@@ -1,7 +1,13 @@
 [user]
   name = Peter Zalewski
+  # Never guess an email: each machine sets user.email in config.local.
+  useConfigOnly = true
+# Untracked per-machine settings (user.email, signing, work remotes), beside this
+# file in ~/.config/git. .gitconfig.local is the old name, still read until
+# every machine has renamed it.
 [include]
   path = .gitconfig.local
+  path = config.local
 [core]
   autocorrect = 1
   autocrlf = input
