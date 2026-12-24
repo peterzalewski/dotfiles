@@ -33,6 +33,10 @@ require("lazy").setup({
       },
    },
    change_detection = { enabled = false },
+   -- No plugin here needs LuaRocks. With it on, lazy.nvim tries to build Lua 5.1
+   -- and LuaRocks through hererocks for any plugin that ships a rockspec
+   -- (plenary does), and fails on machines without the right toolchain.
+   rocks = { enabled = false },
    ui = {
       border = "single",
    },
