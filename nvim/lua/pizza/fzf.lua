@@ -62,7 +62,7 @@ return {
             "<leader>fd",
             function()
                require("fzf-lua").files({
-                  cmd = [[git diff --name-only --diff-filter=d "$(git merge-base "$(git rev-parse --abbrev-ref origin/HEAD 2>/dev/null || echo master)" HEAD).."]],
+                  cmd = [[git diff --name-only --diff-filter=d "$(git merge-base "$(git symbolic-ref --quiet --short refs/remotes/origin/HEAD 2>/dev/null || echo master)" HEAD).."]],
                })
             end,
             desc = "Fuzzy find files changed in this branch off the default branch",
