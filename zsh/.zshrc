@@ -129,21 +129,52 @@ export HISTORY_IGNORE='(ls|ll|bg|fg|history|clear|jobs|exit|gd|gs|reset)'
 
 # Colorize ls/eza
 if command -v eza &>/dev/null; then
-  # eza reads file names from stdin when it isn't a tty and no path is given,
-  # so `ls` printed nothing (or hung) in pipes, loops, scripts and tool shells.
-  # Default to `.` in that case.
-  _eza() {
-    if [[ ! -t 0 ]]; then
-      local a
-      for a in "$@"; do [[ -e $a ]] && { command eza "$@"; return; }; done
-      command eza "$@" .
-    else
+  # eza 0.23 reads file names from stdin whenever stdin isn't a terminal and no
+  # path is given (despite documenting that as opt-in with --stdin), so `ls`
+  # printed nothing in pipes and scripts, hung on an idle stdin, and swallowed
+  # the input of while-read loops. Pass `.` when no path is given.
+  # Not named _eza: that is eza's completion function.
+  __eza_ls() {
+    if [[ -t 0 ]]; then
       command eza "$@"
+      return
     fi
+    local arg pending=""
+    local -i options_done=0
+    for arg in "$@"; do
+      # Skip the value of the previous option. Optional values ([<WHEN>],
+      # [<FIELDS>]) are consumed only when they are one of the known words.
+      if [[ -n "${pending}" ]]; then
+        local kind="${pending}"
+        pending=""
+        [[ "${kind}" == required ]] && continue
+        [[ "${arg}" == (always|auto|never|all|age|size) ]] && continue
+      fi
+      if (( ! options_done )); then
+        case "${arg}" in
+          --) options_done=1; continue ;;
+          --level|--width|--ignore-glob|--sort|--time|--time-style|--color-scale-mode|--colour-scale-mode)
+            pending=required; continue ;;
+          --classify|--color|--colour|--color-scale|--colour-scale|--icons|--hyperlink|--absolute)
+            pending=optional; continue ;;
+          --*) continue ;;
+          -?*)
+            # Short options, possibly bundled: the last letter may take a value.
+            case "${arg}" in
+              -*[LwIst]) pending=required ;;
+              -*F) pending=optional ;;
+            esac
+            continue ;;
+        esac
+      fi
+      command eza "$@"   # a path was given
+      return
+    done
+    command eza "$@" .
   }
-  alias ls='_eza --group-directories-first --icons=auto'
-  alias ll='_eza --long --all --group --git --group-directories-first --icons=auto --color-scale=size'
-  alias tree='_eza --tree --icons=auto'
+  alias ls='__eza_ls --group-directories-first --icons=auto'
+  alias ll='__eza_ls --long --all --group --git --group-directories-first --icons=auto --color-scale=size'
+  alias tree='__eza_ls --tree --icons=auto'
 else
   case "$(uname)" in
     Darwin) alias ls="ls -hG" ;;
