@@ -1,7 +1,11 @@
-# Local settings, kept in the dotfiles repo for convenience
-bash_profile
-gitconfig-local
-vimrc-local
+# Untracked per-machine overrides: <file it extends>.local, beside that file.
+*.local
+*.local.*
+# Neovim's override must be a Lua module that lazy.nvim's `import = "pizza"`
+# picks up, so it cannot carry the .local suffix.
+nvim/lua/pizza/local.lua
+
+# Spell files Neovim writes with zg
 nvim/spell/
 
 # Generated files

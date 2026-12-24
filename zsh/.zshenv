@@ -14,23 +14,7 @@ if [[ -x /usr/libexec/path_helper ]]; then
   eval "$(/usr/libexec/path_helper -s)"
 fi
 
-typeset -U path
-path=(
-  "${HOME}/.nix-profile/bin"
-  "/etc/profiles/per-user/${USER}/bin"
-  "/run/current-system/sw/bin"
-  "/nix/var/nix/profiles/default/bin"
-  "${HOME}/.local/bin"
-  "${HOME}/go/bin"
-  "${CARGO_HOME}/bin"
-  "${HOME}/.local/share/npm/bin"
-  $path
-)
-
-# Rex sets REX_BIN_DIR in the environment of the shells it spawns
-if [[ -n "${REX_BIN_DIR:-}" ]]; then
-  path=( "${REX_BIN_DIR}" $path )
-fi
+. "${XDG_CONFIG_HOME}/zsh/path.zsh"
 
 if command -v nvim &>/dev/null; then
   export EDITOR='nvim'
@@ -98,7 +82,8 @@ if command -v vivid &>/dev/null; then
   export LS_COLORS="$(<"$_vivid_cache")"
   unset _vivid_cache _vivid_bin
 else
-  export LS_COLORS='ExFxcxdxBxegedabagacad'
+  # BSD ls reads LSCOLORS; GNU ls reads LS_COLORS and rejects this format.
+  export LSCOLORS='ExFxcxdxBxegedabagacad'
 fi
 
 if [[ -e "${XDG_CONFIG_HOME}/zsh/.zshenv.local" ]]; then

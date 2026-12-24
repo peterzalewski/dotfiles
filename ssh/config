@@ -1,0 +1,14 @@
+# Shared ssh client settings. Linked to ~/.config/ssh/config by home-manager.
+# Hosts stay in the untracked ~/.ssh/config, which should start with:
+#
+#   Include ~/.config/ssh/config
+#
+# ssh uses the first value it finds for each setting, so the Include comes first
+# and anything below it in ~/.ssh/config can only add to these settings.
+
+Host *
+  # macOS-only options such as UseKeychain must not break ssh on Linux.
+  IgnoreUnknown UseKeychain
+  # Let remote programs see which terminal they run in. Each server must allow
+  # these names with AcceptEnv in its sshd configuration.
+  SendEnv COLORTERM TERM_PROGRAM TERM_PROGRAM_VERSION

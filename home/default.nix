@@ -1,9 +1,23 @@
 { config, pkgs, ... }:
+let
+  # xterm-ghostty compiled for this platform's ncurses layout (hex directories
+  # such as 78/ on macOS, letters such as x/ on Linux). Rex installs its own
+  # xterm-rex entry with `rex terminfo setup`, so it is deliberately not here.
+  ghosttyTerminfo = pkgs.runCommand "ghostty-terminfo" { nativeBuildInputs = [ pkgs.ncurses ]; } ''
+    mkdir -p $out
+    tic -x -o $out ${../terminfo/ghostty.terminfo}
+  '';
+in
 {
+  imports = [ ./containers.nix ];
+
   home.stateVersion = "25.05";
 
   programs.home-manager.enable = true;
 
+  # Everyday CLI tools for every machine. Language toolchains and servers
+  # (node, basedpyright, stylua, ...) are deliberately left out: install them per
+  # machine or per project, e.g. with mise.
   home.packages = with pkgs; [
     atuin
     bat
@@ -16,21 +30,22 @@
     httpie
     mise
     neovim
-    nodejs
     ripgrep
-    stylua
-    typescript-language-server
     uv
+    vivid
     zoxide
     zsh
   ];
 
+  # Files are linked one by one wherever a directory may also hold an untracked
+  # *.local override or files that another program writes.
   xdg.configFile = {
     "atuin".source = ../atuin;
     "bat".source = ../bat;
-    "ghostty".source = ../ghostty;
-    # Files, not the whole dir: ~/.config/git stays writable for an untracked
-    # per-machine .gitconfig.local (user.email etc.), included by git/config.
+    "ghostty" = {
+      source = ../ghostty;
+      recursive = true; # leaves room for ~/.config/ghostty/config.local
+    };
     "git/config".source = ../git/config;
     "git/ignore".source = ../git/ignore;
     "npm".source = ../npm;
@@ -38,7 +53,7 @@
       config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/dotfiles/nvim";
     "psql".source = ../psql;
     "ripgrep".source = ../ripgrep;
-    "tmux".source = ../tmux;
+    "ssh/config".source = ../ssh/config;
     "zsh".source =
       config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/dotfiles/zsh";
   };
@@ -50,5 +65,12 @@
       "${pkgs.zsh-fzf-tab}/share/fzf-tab";
   };
 
-  home.file.".zshenv".source = ../zshenv;
+  home.file = {
+    ".zshenv".source = ../zshenv;
+    # Linked file by file: `rex terminfo setup` writes into ~/.terminfo too.
+    ".terminfo" = {
+      source = ghosttyTerminfo;
+      recursive = true;
+    };
+  };
 }
