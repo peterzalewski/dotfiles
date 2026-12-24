@@ -25,8 +25,10 @@ home-manager version pinned in `flake.lock`:
 
 After that, `hms` in zsh runs the same command.
 
-On a Mac that still runs nix-darwin, `drs` switches instead. `hms` refuses to run
-there, because nix-darwin already manages home-manager.
+There is no nix-darwin: every machine, Mac or Linux, uses standalone
+home-manager. Touch ID for sudo is a one-time system step:
+
+    sudo sed 's/^#auth/auth/' /etc/pam.d/sudo_local.template | sudo tee /etc/pam.d/sudo_local
 
 ## Per-machine files (untracked)
 
@@ -58,8 +60,7 @@ Docker and Colima are off unless a machine turns them on:
       dotfiles.dockerCli.enable = true;  # docker CLI + credential helpers, not Docker Desktop
     }
 
-- Sancerre: both on. Create this file before its first standalone switch.
-  Otherwise the switch removes its Colima agent and the docker CLI.
+- Sancerre: both on.
 - Work MacBook: neither. Colima is managed there. Turn on only `dockerCli`
   if the managed install lacks the docker command.
 - Linux VMs and containers: neither.
@@ -80,22 +81,17 @@ Docker and Colima are off unless a machine turns them on:
   container.
 - A `SetEnv TERM=...` line in `~/.ssh/config` overrides all of this for that host.
 
-## Leaving nix-darwin (Sancerre)
+## Leaving nix-darwin
 
-nix-darwin is kept for now as one removable block. Its pieces:
+Sancerre used nix-darwin until 2026-12-24. On a Mac moving off it:
 
-- the `nix-darwin` input and `darwinConfigurations` block in `flake.nix`
-- `hosts/mac.nix`
-- the `drs` alias in `zsh/.zshrc`
+1. Create `home.local.nix` first, if the Mac needs Colima or the docker CLI.
+2. Uninstall: `sudo nix run nix-darwin#darwin-uninstaller`. This removes the
+   packages it kept in `/etc/profiles`, so shell tools vanish until step 4.
+3. Restart the Nix daemon, which may still point at nix-darwin's deleted
+   certificate bundle: `sudo launchctl kickstart -k system/org.nixos.nix-daemon`.
+4. Run the first-time switch above.
+5. Restore Touch ID for sudo (above).
 
-The shell already sets up the Nix environment itself (`zsh/path.zsh`), so
-nothing else depends on nix-darwin. To move Sancerre to the standalone setup:
-
-1. Create `~/dotfiles/home.local.nix` with both options on (see above).
-2. Uninstall nix-darwin. Its uninstaller restores the `/etc` files it
-   replaced.
-3. Run the first-time switch above.
-4. Restore Touch ID for sudo once:
-   `sudo cp /etc/pam.d/sudo_local.template /etc/pam.d/sudo_local`, then
-   uncomment the `pam_tid.so` line.
-5. Delete the nix-darwin pieces listed above.
+Shells started by programs that were running before the uninstall (such as the
+Rex server) inherit nix-darwin's variables; `zsh/path.zsh` clears them.

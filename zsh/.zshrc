@@ -65,18 +65,9 @@ if [[ -x /Applications/Ghostty.app/Contents/MacOS/ghostty ]]; then
   alias ghostty="/Applications/Ghostty.app/Contents/MacOS/ghostty"
 fi
 
-# nix-darwin (transitional): remove with the darwinConfigurations block in flake.nix.
-if [[ -x /run/current-system/sw/bin/darwin-rebuild ]]; then
-  alias drs='sudo /run/current-system/sw/bin/darwin-rebuild switch --flake ~/dotfiles#sancerre'
-fi
-
 # Switch this machine to the standalone home-manager configuration for its
 # platform. See flake.nix; per-machine settings go in ~/dotfiles/home.local.nix.
 function hms {
-  if [[ -x /run/current-system/sw/bin/darwin-rebuild ]]; then
-    print -u2 "hms: this machine runs nix-darwin, which manages home-manager; use drs."
-    return 1
-  fi
   local system
   system="$(nix eval --impure --raw --expr builtins.currentSystem)" || return
   USER="${USER:-$(id -un)}" home-manager switch --impure -b hm-backup \

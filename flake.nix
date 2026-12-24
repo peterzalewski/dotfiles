@@ -7,11 +7,6 @@
       url = "github:nix-community/home-manager";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    # nix-darwin (transitional): remove with the darwinConfigurations block below.
-    nix-darwin = {
-      url = "github:LnL7/nix-darwin";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
   };
 
   # One standalone home-manager configuration per platform. Nothing here names a
@@ -21,7 +16,7 @@
   #   home-manager switch --impure --flake ~/dotfiles#$(nix eval --impure --raw --expr builtins.currentSystem)
   #
   # The `hms` alias in zsh/.zshrc runs exactly that.
-  outputs = { nixpkgs, home-manager, nix-darwin, ... }:
+  outputs = { nixpkgs, home-manager, ... }:
     let
       username = builtins.getEnv "USER";
       homeDirectory = builtins.getEnv "HOME";
@@ -51,17 +46,5 @@
         "aarch64-linux"
         "x86_64-linux"
       ] mkHome;
-
-      # nix-darwin (transitional). Sancerre still runs nix-darwin; this keeps its
-      # current behaviour until it moves to the standalone configuration above.
-      # Removing nix-darwin = delete this block, the nix-darwin input, hosts/mac.nix
-      # and the `drs` alias in zsh/.zshrc.
-      darwinConfigurations."sancerre" = nix-darwin.lib.darwinSystem {
-        system = "aarch64-darwin";
-        modules = [
-          ./hosts/mac.nix
-          home-manager.darwinModules.home-manager
-        ];
-      };
     };
 }
