@@ -17,6 +17,27 @@ files beside the files they extend.
 `aarch64-darwin`, `aarch64-linux` and `x86_64-linux`. Username and home
 directory come from the environment, so every switch needs `--impure`.
 
+### Coming from the dotbot layout
+
+Machines set up before the flake (the old `install` script) have dotbot's
+links: `~/.zshenv` and whole directories under `~/.config` pointing into
+`~/dotfiles`. home-manager refuses to replace them, so remove them first, and
+move git's local file to its new name and place. Run this in a plain shell
+(`/bin/zsh -f`), right before the first switch, because it takes away the zsh
+configuration until the switch puts it back:
+
+    for link in ~/.zshenv ~/.config/{atuin,bat,ghostty,git,npm,nvim,psql,ripgrep,tmux,zsh}; do
+      [[ -L $link && $(readlink "$link") == "$HOME/dotfiles/"* ]] && rm "$link"
+    done
+    mkdir -p ~/.config/git
+    [[ -f ~/dotfiles/git/.gitconfig.local ]] &&
+      mv ~/dotfiles/git/.gitconfig.local ~/.config/git/config.local
+
+Also move `~/.zshrc.user`, if there is one, to `~/dotfiles/zsh/.zshrc.local`.
+Extra PATH entries go in `zsh/path.zsh.local`.
+
+### First switch
+
 First time, before `home-manager` is installed. `--inputs-from` runs the
 home-manager version pinned in `flake.lock`:
 
