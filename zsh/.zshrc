@@ -416,15 +416,17 @@ _try_load "${XDG_DATA_HOME}/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highl
 # Untracked per-machine functions, aliases and settings
 _try_load "${ZDOTDIR}/.zshrc.local"
 
-# Cache eval output from slow init commands. Regenerate when the binary changes.
+# Cache eval output from slow init commands. Regenerate when the binary
+# changes: the first line records its resolved path, which changes with every
+# Nix upgrade (mtimes in the Nix store are all the same, so -nt can't tell).
 function _cached_eval {
   local cmd="$1" cache="${XDG_CACHE_HOME}/zsh_${1}_init.zsh"
-  local bin="$(command -v "$cmd" 2>/dev/null)" || return
-  if [[ ! -s "$cache" || "$bin" -nt "$cache" ]]; then
-    case "$cmd" in
-      atuin) "$bin" init zsh > "$cache" ;;
-      zoxide) "$bin" init zsh > "$cache" ;;
-    esac
+  local bin stamp first=""
+  bin="$(command -v "$cmd" 2>/dev/null)" || return
+  stamp="# ${bin:A}"
+  [[ -s "$cache" ]] && read -r first < "$cache"
+  if [[ "$first" != "$stamp" ]]; then
+    { print -r -- "$stamp"; "$bin" init zsh; } > "$cache"
   fi
   . "$cache"
 }
