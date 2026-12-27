@@ -9,7 +9,7 @@ let
   '';
 in
 {
-  imports = [ ./containers.nix ];
+  imports = [ ./containers.nix ./ollama.nix ];
 
   home.stateVersion = "25.05";
 
