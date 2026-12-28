@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: plans-before-dispatching
+expected_outcome: |
+  A tracking issue and one plan table, then the first of the user's decisions as a single question. Nothing dispatched yet.
