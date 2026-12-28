@@ -67,6 +67,10 @@ in
 
   home.file = {
     ".zshenv".source = ../zshenv;
+    # Linked to the checkout, like nvim, so edits to a skill take effect at once.
+    # Skill by skill: ~/.claude/skills also holds skills that are not ours.
+    ".claude/skills/coordinator".source =
+      config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/dotfiles/claude/skills/coordinator";
     # Linked file by file: `rex terminfo setup` writes into ~/.terminfo too.
     ".terminfo" = {
       source = ghosttyTerminfo;

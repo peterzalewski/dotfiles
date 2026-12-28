@@ -96,6 +96,21 @@ Docker and Colima are off unless a machine turns them on:
   if the managed install lacks the docker command.
 - Linux VMs and containers: neither.
 
+## Claude Code skills
+
+`claude/skills/` holds personal skills, each linked into `~/.claude/skills` by
+`home/default.nix`. The links point into the checkout, so an edit takes effect
+without a switch, and a branch checked out in `~/dotfiles` changes the skill for
+every session.
+
+If `~/.claude/skills/<name>` already exists as a folder, move it out of
+`~/.claude/skills` before the first switch. The backup that `hms` would make
+beside it would load as a second copy of the skill.
+
+`coordinator` needs `gh`, `jq` and Rex. Its tests are in `evals/`, in the layout
+`claude plugin eval` reads. `evals/sandbox.py CASE DIR` builds the toy project a
+test runs in, with stand-ins for `gh` and `rex`.
+
 ## Terminal type (Rex, libghostty)
 
 - home-manager installs `xterm-ghostty` into `~/.terminfo`, one file at a time.
