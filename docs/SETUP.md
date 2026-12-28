@@ -84,17 +84,37 @@ then re-applies `path.zsh` and its local file, but not `.zshenv.local`.
 
 ### home.local.nix
 
-Docker and Colima are off unless a machine turns them on:
+Docker, Colima and Ollama are off unless a machine turns them on:
 
     {
       dotfiles.colima.enable = true;     # Colima as a launchd agent (macOS)
       dotfiles.dockerCli.enable = true;  # docker CLI + credential helpers, not Docker Desktop
+      dotfiles.ollama.enable = true;     # Ollama as a launchd agent, plus claude-local (macOS)
+      dotfiles.ollama.mlx.enable = true; # MLX engine and model for Ollama (Apple silicon macOS)
     }
 
-- Sancerre: both on.
-- Work MacBook: neither. Colima is managed there. Turn on only `dockerCli`
+- Sancerre: all on.
+- Work MacBook: none. Colima is managed there. Turn on only `dockerCli`
   if the managed install lacks the docker command.
-- Linux VMs and containers: neither.
+- Linux VMs and containers: none.
+
+Ollama starts as a launchd agent at the first switch, listening only on
+`127.0.0.1:11434` with a 64000-token context window. The `claude-local` command
+runs Claude Code against it; plain `claude` is unchanged. With
+`dotfiles.ollama.enable` alone it uses the GGUF build of the model. Pull that
+once (about 36 GB) before the first run:
+
+    ollama pull qwen4:35b-a3b-q4_K_M
+
+On Apple silicon, adding `dotfiles.ollama.mlx.enable = true;` makes it use the
+MLX build instead, which was somewhat faster in our own test. Pull that one
+(also about 36 GB):
+
+    ollama pull qwen4:35b-a3b
+
+nixpkgs' Ollama has no MLX runtime, so the option adds the one from upstream's
+release, pinned by hash. A nixpkgs bump of Ollama therefore fails the build until
+the hash in `home/ollama.nix` is updated.
 
 ## Terminal type (Rex, libghostty)
 
