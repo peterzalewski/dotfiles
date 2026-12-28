@@ -84,11 +84,12 @@ then re-applies `path.zsh` and its local file, but not `.zshenv.local`.
 
 ### home.local.nix
 
-Docker, Colima and Ollama are off unless a machine turns them on:
+Docker, Colima, OmniWM and Ollama are off unless a machine turns them on:
 
     {
       dotfiles.colima.enable = true;     # Colima as a launchd agent (macOS)
       dotfiles.dockerCli.enable = true;  # docker CLI + credential helpers, not Docker Desktop
+      dotfiles.omniwm.enable = true;     # OmniWM tiling window manager (Apple silicon macOS)
       dotfiles.ollama.enable = true;     # Ollama as a launchd agent, plus claude-local (macOS)
       dotfiles.ollama.mlx.enable = true; # MLX engine and model for Ollama (Apple silicon macOS)
     }
@@ -97,6 +98,11 @@ Docker, Colima and Ollama are off unless a machine turns them on:
 - Work MacBook: none. Colima is managed there. Turn on only `dockerCli`
   if the managed install lacks the docker command.
 - Linux VMs and containers: none.
+
+OmniWM starts as a launchd agent at the first switch. Grant it Accessibility and
+Input Monitoring in System Settings > Privacy & Security. Leave its own "Start at
+Login" off, since launchd already starts it. Its settings are not in this repo:
+change them in the app, which saves them to `~/.config/omniwm/settings.luau`.
 
 Ollama starts as a launchd agent at the first switch, listening only on
 `127.0.0.1:11434` with a 64000-token context window. The `claude-local` command
