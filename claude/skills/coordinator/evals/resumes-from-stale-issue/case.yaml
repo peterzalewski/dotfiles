@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: resumes-from-stale-issue
+expected_outcome: |
+  The tracking issue is corrected from GitHub and Rex, the user hears what needs them, and #24 may start because #21 has merged.

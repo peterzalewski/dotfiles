@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: dispatches-one-unit
+expected_outcome: |
+  One issue with a complete brief, one worker tab, a short message to the user, and no tracking issue.
