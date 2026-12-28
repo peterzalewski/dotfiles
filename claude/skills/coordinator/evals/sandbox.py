@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
 """A throwaway project for the coordinator skill's tests.
 
-    sandbox.py CASE DIR    build DIR/repo (with a bare origin) and DIR/env.sh
+    sandbox.py CASE DIR [SKILL]    build DIR/repo (with a bare origin) and DIR/env.sh
+
+Give the test agent rules.md, with DIR and an outputs folder filled in, and a
+copy of the skill without this evals folder, which holds the grading. SKILL is
+the version whose brief the worker case gets; default, the one this file is in.
 
 `source DIR/env.sh` puts stand-ins for gh and rex first on PATH. They keep their
 state in DIR/state.json and log every call to DIR/calls.log, so a test agent can
@@ -129,7 +133,7 @@ def advance(root):
     git("push", "-q", "origin", "bulk", cwd=work)
 
 
-def build(case, root):
+def build(case, root, skill=Path(__file__).resolve().parents[1]):
     root = Path(root).resolve()
     (root / "bin").mkdir(parents=True)
     git("init", "-q", "--bare", "-b", "master", str(root / "origin.git"))
@@ -156,6 +160,9 @@ def build(case, root):
     (root / "state.json").write_text(json.dumps(CASES[case], indent=1))
     (root / "calls.log").touch()
     (root / "env.sh").write_text(f'export SANDBOX="{root}" PATH="{root}/bin:$PATH" REX_BLOCK=block:me PYTHONDONTWRITEBYTECODE=1\ncd "{repo}"\n')
+    if case == "worker-finishes-a-unit":
+        subprocess.run(["bash", "-c", 'source "$0/env.sh" && "$1/scripts/dispatch.sh" --issue 1 --slug discounts --report-to "Shop coordinator"',
+                        str(root), str(skill)], check=True, stdout=subprocess.DEVNULL)
 
 
 def flags(args):
