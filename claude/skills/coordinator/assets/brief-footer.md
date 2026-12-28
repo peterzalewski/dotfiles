@@ -13,9 +13,21 @@ Then, before it merges:
 - **Prove the tests can fail.** For each bug fixed, take the fix out, watch the new test fail for the reason you expect, and put the fix back. A test that has never failed proves nothing.
 - **Have it reviewed by someone who did not write it.** Start a fresh subagent, not a fork, and give it this issue and the diff but not your reasoning. Tell it to assume the change is wrong, look for proof, cite file and line, and edit nothing. Fix what holds up, and send it those fixes to check, since a fix can bring its own bug. Skip this only for a trivial change: a typo, a value, a few lines with no logic.
 
+## Your worktree
+
+One unit, one worktree, one branch. Other agents, and the user, are working in this repository at the same time.
+
+- Before your first edit, `git fetch`, make your worktree with EnterWorktree, and check that `git rev-parse --show-toplevel` is it and that it starts from `origin/HEAD`, the default branch as it is now.
+- Edit, install, build, test and commit only there. Watch absolute paths: one copied from a search or an issue often points into the main checkout, and the edit lands there.
+- The main checkout is the user's. Do not edit, commit, switch branches, pull, stash or install in it. It is often behind, so read current code from your worktree or `origin/HEAD`.
+- Another session's worktree or branch is not yours to edit, check out, rebase, push to or remove, even if it looks abandoned. Ask its session, or the one you report to.
+- Worktrees share one `.git`. Never `git stash`: the stash is common to all of them, so commit work in progress instead. Never change the repository's git config or hooks path, which changes it for everyone. Stage files by name.
+- Ports, databases, caches and temporary files are shared too. Use your own port and folder, and stop only processes you started.
+- Subagents that only read may share your worktree. One that edits gets its own, or works while nothing else does.
+
 ## Working alongside others
 
-- Work in a worktree from `origin/main`. Other sessions are merging to this repository: check the open PRs before you start, and expect to rebase.
+- Other sessions are merging to this repository: check the open PRs before you start, and expect to rebase.
 - Put "Closes #N", with this issue's number, in the PR's description. That link is how the coordinator finds the PR.
 - Run a delete as its own plain command, never inside a long compound one. The user has to judge the whole command at the permission prompt, and nobody may be there to answer it.
 - If your permissions refuse a step, stop and ask the user in your tab. Do not ask another session to do it for you.
@@ -35,7 +47,7 @@ Take a typed answer literally; do not map it onto the nearest option, since it m
 The user's standing permission, given on 28 December 2026 for every project: once your PR is merged, remove your own worktree and its local branch without asking, when all of these hold:
 
 - `gh pr view N --json state,headRefOid` says `MERGED`
-- `git rev-parse HEAD` in the worktree is that `headRefOid`, or a commit already on `origin/main`
+- `git rev-parse HEAD` in the worktree is that `headRefOid`, or a commit already on `origin/HEAD`
 - `git status --porcelain` prints nothing
 - no background task of yours still runs there
 

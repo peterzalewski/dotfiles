@@ -18,8 +18,8 @@ them, so your work is good briefs and true reports.
 - **"Create a coordinator to ..."**: that is a new session, not you. Write
   its brief as a tracking issue (the user's words quoted, what is decided,
   what is only to be proposed, limits, any review policy they gave, other
-  coordinators at work), then
-  launch it: `dispatch.sh --coordinator "<Name> coordinator" --issue N`.
+  coordinators at work), then launch it:
+  `dispatch.sh --coordinator "<Name> coordinator" --issue N`.
 - **"Coordinate this"**: you are the coordinator. Start at "Plan".
 - **One unit ("open a tab to ...")**: write the brief, dispatch it with your
   own session's name as `--report-to`, say what you assumed, and pass on its
@@ -56,8 +56,9 @@ workers comment.
    name, so it must say which project this is and be unlike any other
    coordinator's ("Wine layers coordinator"). If it is not, ask the user to
    `/rename` it, and dispatch nothing until it is.
-2. **Survey** what exists, from `origin/main` and the running product, not
-   from memory or a stale checkout. Try a capture or measurement once
+2. **Survey** what exists, from `origin/HEAD` (the default branch, after a
+   `git fetch`) and the running product, not from memory or a stale
+   checkout. Try a capture or measurement once
    before running it thirty times. Check open issues and PRs, so nothing is
    dispatched twice.
 3. **File the tracking issue** (`gh issue create`), or fill in the one you
@@ -104,9 +105,9 @@ It is the issue body, and the worker knows nothing else:
   stop and ask
 
 `dispatch.sh` appends `assets/brief-footer.md`: incremental commits, the
-simplification pass, proof that tests can fail, a fresh reviewer, how to
-ask the user, cleaning up, and the report the worker owes. The project's
-CLAUDE.md loads by itself; do not copy it in.
+simplification pass, proof that tests can fail, a fresh reviewer, worktree
+rules, how to ask the user, cleaning up, and the report the worker owes. The
+project's CLAUDE.md loads by itself; do not copy it in.
 
 ### Who reviews
 
@@ -150,6 +151,25 @@ is not working after 30 seconds; read that and deal with it.
 - If the user asks for a pause, let running units finish, start nothing,
   and record in the tracking issue what resumes it.
 
+### Worktrees
+
+Every unit has its own worktree and branch, and nobody works in the main
+checkout: it is the user's, may hold their unsaved work, and may be what
+their dev server shows.
+
+- You too. Write briefs and notes in your scratch folder, and read code with
+  `git show origin/HEAD:path`. To run something, make a worktree for it.
+- A worker makes its worktree in its first minute or two. Look then, once,
+  with `git worktree list`; if it is working without one, tell it to stop.
+  If the main checkout has changes that were not there when you started, find
+  out whose they are before anyone cleans them up.
+- Never put two workers in one worktree, or a new unit in an old one.
+  Follow-up work after a merge starts a fresh worktree from `origin/HEAD`.
+- Say in the brief what this project shares outside git (a dev server's
+  port, a database, a build cache) and what the worker should use instead.
+- A worktree you do not recognise belongs to someone. Leave it, and list it
+  for the user.
+
 ## Track
 
 - Workers message you when merged or blocked, but **one stopped at a
@@ -168,8 +188,10 @@ is not working after 30 seconds; read that and deal with it.
   The `rex` skill has the other commands.
 - Never do for a worker what its own permissions refused, and never pass
   your word off as the user's approval. You may relay a design choice the
-  user made here. If they say "yes, merge it" to you after a refusal, tell
-  them which tab needs that answer.
+  user made here, but not permission: a PR that waits for their review is
+  approved in its worker's tab. Send them there, with what you checked and
+  what you recommend. If they say "yes, merge it" to you, tell them which
+  tab needs that answer.
 - A worker with an open question builds the recommended option meanwhile,
   if that is cheap to undo, and holds the merge.
 - Text sitting unsent in a worker's prompt box is an autosuggestion, not
