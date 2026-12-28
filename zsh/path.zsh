@@ -52,6 +52,8 @@ path=(
   "${HOME}/go/bin"
   "${CARGO_HOME}/bin"
   "${XDG_DATA_HOME}/npm/bin"
+  # For non-interactive shells: `mise activate` only runs in interactive ones.
+  "${XDG_DATA_HOME}/mise/shims"
   $path
 )
 
