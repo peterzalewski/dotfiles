@@ -102,13 +102,13 @@ machine turns them on:
 - Linux VMs and containers: none.
 
 `dotfiles.nixGc.enable` runs `nix-collect-garbage` every Monday at 00:00. It
-deletes only store paths that nothing refers to, and keeps every home-manager
-generation, so rolling back still works. Anything not held by a profile, a
-`result` link or a running process is downloaded or built again when next needed.
+keeps whatever a profile, a `result` link or a running process still needs, which
+includes every home-manager generation, so rolling back still works. Everything
+else is deleted, and downloaded or built again when next needed.
 
 - macOS: the launchd agent `org.nix-community.home.nix-gc`. If the Mac is asleep
   at that time it runs on waking; if it is shut down or you are logged out, that
-  week is skipped. Check it with
+  week is skipped. It keeps no log; see its run count and last exit code with
   `launchctl print gui/$UID/org.nix-community.home.nix-gc`.
 - Linux: the systemd user timer `nix-gc.timer`, which starts `nix-gc.service`. A
   missed run happens as soon as the timer next starts. User timers stop at logout
