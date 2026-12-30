@@ -9,7 +9,7 @@ let
   '';
 in
 {
-  imports = [ ./containers.nix ./ollama.nix ./omniwm.nix ];
+  imports = [ ./containers.nix ./nix-gc.nix ./ollama.nix ./omniwm.nix ];
 
   home.stateVersion = "25.05";
 
