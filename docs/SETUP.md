@@ -84,11 +84,13 @@ then re-applies `path.zsh` and its local file, but not `.zshenv.local`.
 
 ### home.local.nix
 
-Docker, Colima, OmniWM and Ollama are off unless a machine turns them on:
+Docker, Colima, Nix garbage collection, OmniWM and Ollama are off unless a
+machine turns them on:
 
     {
       dotfiles.colima.enable = true;     # Colima as a launchd agent (macOS)
       dotfiles.dockerCli.enable = true;  # docker CLI + credential helpers, not Docker Desktop
+      dotfiles.nixGc.enable = true;      # weekly Nix garbage collection (macOS and Linux)
       dotfiles.omniwm.enable = true;     # OmniWM tiling window manager (Apple silicon macOS)
       dotfiles.ollama.enable = true;     # Ollama as a launchd agent, plus claude-local (macOS)
       dotfiles.ollama.mlx.enable = true; # MLX engine and model for Ollama (Apple silicon macOS)
@@ -98,6 +100,20 @@ Docker, Colima, OmniWM and Ollama are off unless a machine turns them on:
 - Work MacBook: none. Colima is managed there. Turn on only `dockerCli`
   if the managed install lacks the docker command.
 - Linux VMs and containers: none.
+
+`dotfiles.nixGc.enable` runs `nix-collect-garbage` every Monday at 00:00. It
+deletes only store paths that nothing refers to, and keeps every home-manager
+generation, so rolling back still works. Anything not held by a profile, a
+`result` link or a running process is downloaded or built again when next needed.
+
+- macOS: the launchd agent `org.nix-community.home.nix-gc`. If the Mac is asleep
+  at that time it runs on waking; if it is shut down or you are logged out, that
+  week is skipped. Check it with
+  `launchctl print gui/$UID/org.nix-community.home.nix-gc`.
+- Linux: the systemd user timer `nix-gc.timer`, which starts `nix-gc.service`. A
+  missed run happens as soon as the timer next starts. User timers stop at logout
+  unless lingering is on (`loginctl enable-linger`). Check it with
+  `systemctl --user list-timers nix-gc.timer`.
 
 OmniWM starts as a launchd agent at the first switch. Grant it Accessibility and
 Input Monitoring in System Settings > Privacy & Security. Leave its own "Start at
